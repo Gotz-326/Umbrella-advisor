@@ -122,11 +122,28 @@ const MainPage = () => {
     };
 
     const syncSubscription = async () => {
-      alert('syncSubscriptionを開始します');
-      logger.info('syncSubscriptionを開始します');
       const registration = await navigator.serviceWorker.ready;
       const currentSubscription = await registration.pushManager.getSubscription();
-      alert(registration.toString());
+      alert(
+        JSON.stringify(
+          {
+            scope: registration.scope,
+            activeState: registration.active?.state,
+          },
+          null,
+          2
+        )
+      );
+      alert(
+        JSON.stringify(
+          {
+            hasSubscription: Boolean(currentSubscription),
+            subscription: currentSubscription ? currentSubscription.toJSON() : null,
+          },
+          null,
+          2
+        )
+      );
       logger.info({registration});
       if (currentSubscription) {
         try{
