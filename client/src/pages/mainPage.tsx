@@ -128,6 +128,7 @@ const MainPage = () => {
       if (currentSubscription) {
         try{
           // サーバーに最新の subscription を送り直して更新（上書き）する
+          logger.info('Subscriptionを更新します');
           const response = await fetch('/api/users/subscription', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },

@@ -248,6 +248,7 @@ router.patch(
           message: 'ユーザデータが見つかりませんでした'
         })
       }
+      logger.info({userID}, 'Subscription更新に成功しました');
     } catch (err){
       logger.error({err}, 'Subscription更新に失敗しました');
       return res.status(500).json({
