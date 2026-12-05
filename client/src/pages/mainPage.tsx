@@ -122,9 +122,10 @@ const MainPage = () => {
     };
 
     const syncSubscription = async () => {
+      logger.info('syncSubscriptionを開始します');
       const registration = await navigator.serviceWorker.ready;
       const currentSubscription = await registration.pushManager.getSubscription();
-      
+      logger.info({registration});
       if (currentSubscription) {
         try{
           // サーバーに最新の subscription を送り直して更新（上書き）する
