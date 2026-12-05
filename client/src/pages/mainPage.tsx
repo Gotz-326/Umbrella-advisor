@@ -122,9 +122,11 @@ const MainPage = () => {
     };
 
     const syncSubscription = async () => {
+      alert('syncSubscriptionを開始します');
       logger.info('syncSubscriptionを開始します');
       const registration = await navigator.serviceWorker.ready;
       const currentSubscription = await registration.pushManager.getSubscription();
+      alert(registration.toString());
       logger.info({registration});
       if (currentSubscription) {
         try{
