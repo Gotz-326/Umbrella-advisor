@@ -128,17 +128,19 @@ const syncSubscription = async () => {
       return;
     }
 
-    // 登録の有無を先に確認
+    // 1. 登録がなければ登録する(returnしない)
     let registration = await navigator.serviceWorker.getRegistration();
     if (!registration) {
-      try {
-        // public/sw.js を、アプリ全体（'/'）を守備範囲として登録
-        registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        alert('Service Worker の登録に成功');
-      } catch (err) {
-        if(err instanceof Error) alert(err.message);
-        return null; // 失敗したらここで安全に終了
-      }
+      registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      alert('Service Worker の登録に成功');
+    }
+
+    // 2. active になるまで待つ
+    registration = await navigator.serviceWorker.ready;
+
+    // 3. 通知許可の確認
+    if (Notification.permission !== 'granted') {
+      alert(`通知が許可されていません (${Notification.permission})`);
       return;
     }
 
