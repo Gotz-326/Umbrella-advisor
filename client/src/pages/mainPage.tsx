@@ -134,7 +134,7 @@ const syncSubscription = async () => {
       try {
         // public/sw.js を、アプリ全体（'/'）を守備範囲として登録
         registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        console.log('Service Worker の登録に成功');
+        alert('Service Worker の登録に成功');
       } catch (err) {
         if(err instanceof Error) alert(err.message);
         return null; // 失敗したらここで安全に終了
@@ -146,6 +146,7 @@ const syncSubscription = async () => {
 
     if (!currentSubscription) {
       // Braveはここで新規購読が必要になることが多い
+      alert('subscription取得に失敗');
       return;
     }
 
