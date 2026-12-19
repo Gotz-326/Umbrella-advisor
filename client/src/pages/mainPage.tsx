@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Select, { createFilter } from 'react-select';
 import { useNavigate } from 'react-router-dom';
 import styles from './main.module.css';
+import { publicKey, urlBase64ToUint8Array } from './signup';
 import { logger } from '../../../logger.ts';
 interface Settings{
     userName: string,
@@ -121,50 +122,53 @@ const MainPage = () => {
       }
     };
 
-const syncSubscription = async () => {
-  try {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      alert('このブラウザは Service Worker / Push に未対応です');
-      return;
+  const syncSubscription = async () => {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        alert('このブラウザは Service Worker / Push に未対応です');
+        return;
+      }
+
+      // 1. 登録がなければ登録する(returnしない)
+      let registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) {
+        registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        alert('Service Worker の登録に成功');
+      }
+
+      // 2. active になるまで待つ
+      registration = await navigator.serviceWorker.ready;
+
+      // 3. 通知許可の確認
+      if (Notification.permission !== 'granted') {
+        alert(`通知が許可されていません (${Notification.permission})`);
+        return;
+      }
+
+      // 4. 購読がなければ新規作成
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+        alert('新しい Subscription を作成しました');
+      }
+
+      // 5. DBを上書き
+      const response = await fetch('/api/users/subscription', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: subscription.toJSON() }),
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error(`通知鍵の更新に失敗しました (${response.status})`);
+      }
+    } catch (err) {
+      alert(`通知鍵の更新エラー: ${err instanceof Error ? err.message : String(err)}`);
     }
-
-    // 1. 登録がなければ登録する(returnしない)
-    let registration = await navigator.serviceWorker.getRegistration();
-    if (!registration) {
-      registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-      alert('Service Worker の登録に成功');
-    }
-
-    // 2. active になるまで待つ
-    registration = await navigator.serviceWorker.ready;
-
-    // 3. 通知許可の確認
-    if (Notification.permission !== 'granted') {
-      alert(`通知が許可されていません (${Notification.permission})`);
-      return;
-    }
-
-    const currentSubscription = await registration.pushManager.getSubscription();
-
-    if (!currentSubscription) {
-      // Braveはここで新規購読が必要になることが多い
-      alert('subscription取得に失敗');
-      return;
-    }
-
-    const response = await fetch('/api/users/subscription', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subscription: currentSubscription.toJSON() }),
-      credentials: 'include',
-    });
-    if (!response.ok) {
-      throw new Error(`通知鍵の更新に失敗しました (${response.status})`);
-    }
-  } catch (err) {
-    alert(`通知鍵の更新エラー: ${err instanceof Error ? err.message : String(err)}`);
-  }
-};
+  };
 
     getSetting();
     getCities();

@@ -155,7 +155,7 @@ const AdminSettingPage = () => {
       (s) => {
         const time = (s.notificationTime ?? "").toLowerCase(); 
         const city = (s.cityName ?? "").toLowerCase();
-        return s.userID || time.includes(q) || city.includes(q)
+        return s.userID.toLowerCase().includes(q) || time.includes(q) || city.includes(q)
       }
     );
   }, [settings, query]);
