@@ -121,14 +121,6 @@ const MainPage = () => {
       }
     };
 
-  const withTimeout = <T,>(p: Promise<T>, ms: number, label: string) =>
-  Promise.race([
-    p,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label} がタイムアウト`)), ms)
-    ),
-  ]);
-
 const syncSubscription = async () => {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
@@ -137,22 +129,20 @@ const syncSubscription = async () => {
     }
 
     // 登録の有無を先に確認
-    const existing = await navigator.serviceWorker.getRegistration();
-    if (!existing) {
-      alert('Service Worker が未登録です(sw.js の登録に失敗している可能性)');
+    let registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) {
+      try {
+        // public/sw.js を、アプリ全体（'/'）を守備範囲として登録
+        registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        console.log('Service Worker の登録に成功');
+      } catch (err) {
+        if(err instanceof Error) alert(err.message);
+        return null; // 失敗したらここで安全に終了
+      }
       return;
     }
 
-    // ready は待ち続けることがあるのでタイムアウトを付ける
-    const registration = await withTimeout(
-      navigator.serviceWorker.ready,
-      5000,
-      'serviceWorker.ready'
-    );
-    alert(`scope: ${registration.scope}\nstate: ${registration.active?.state}`);
-
     const currentSubscription = await registration.pushManager.getSubscription();
-    alert(`subscription: ${currentSubscription ? 'あり' : 'なし'}`);
 
     if (!currentSubscription) {
       // Braveはここで新規購読が必要になることが多い
