@@ -121,48 +121,57 @@ const MainPage = () => {
       }
     };
 
-    const syncSubscription = async () => {
-      const registration = await navigator.serviceWorker.ready;
-      const currentSubscription = await registration.pushManager.getSubscription();
-      alert(
-        JSON.stringify(
-          {
-            scope: registration.scope,
-            activeState: registration.active?.state,
-          },
-          null,
-          2
-        )
-      );
-      alert(
-        JSON.stringify(
-          {
-            hasSubscription: Boolean(currentSubscription),
-            subscription: currentSubscription ? currentSubscription.toJSON() : null,
-          },
-          null,
-          2
-        )
-      );
-      logger.info({registration});
-      if (currentSubscription) {
-        try{
-          // サーバーに最新の subscription を送り直して更新（上書き）する
-          logger.info('Subscriptionを更新します');
-          const response = await fetch('/api/users/subscription', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            subscription: currentSubscription,
-            }),
-            credentials: 'include',
-          });
-          if(!response.ok) alert('通知鍵の更新に失敗しました');
-        } catch(err){
-          console.error('通知鍵の更新に失敗しました: ', err);
-        }
-      }
-    };
+  const withTimeout = <T,>(p: Promise<T>, ms: number, label: string) =>
+  Promise.race([
+    p,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} がタイムアウト`)), ms)
+    ),
+  ]);
+
+const syncSubscription = async () => {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      alert('このブラウザは Service Worker / Push に未対応です');
+      return;
+    }
+
+    // 登録の有無を先に確認
+    const existing = await navigator.serviceWorker.getRegistration();
+    if (!existing) {
+      alert('Service Worker が未登録です(sw.js の登録に失敗している可能性)');
+      return;
+    }
+
+    // ready は待ち続けることがあるのでタイムアウトを付ける
+    const registration = await withTimeout(
+      navigator.serviceWorker.ready,
+      5000,
+      'serviceWorker.ready'
+    );
+    alert(`scope: ${registration.scope}\nstate: ${registration.active?.state}`);
+
+    const currentSubscription = await registration.pushManager.getSubscription();
+    alert(`subscription: ${currentSubscription ? 'あり' : 'なし'}`);
+
+    if (!currentSubscription) {
+      // Braveはここで新規購読が必要になることが多い
+      return;
+    }
+
+    const response = await fetch('/api/users/subscription', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: currentSubscription.toJSON() }),
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      throw new Error(`通知鍵の更新に失敗しました (${response.status})`);
+    }
+  } catch (err) {
+    alert(`通知鍵の更新エラー: ${err instanceof Error ? err.message : String(err)}`);
+  }
+};
 
     getSetting();
     getCities();
