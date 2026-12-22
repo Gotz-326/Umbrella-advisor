@@ -129,17 +129,14 @@ const MainPage = () => {
         return;
       }
 
-      // 1. 登録がなければ登録する(returnしない)
+      // 登録がなければ登録する
       let registration = await navigator.serviceWorker.getRegistration();
       if (!registration) {
         registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        alert('Service Worker の登録に成功');
       }
 
-      // 2. active になるまで待つ
       registration = await navigator.serviceWorker.ready;
-
-      // 3. 通知許可の確認
+      // 通知許可の確認
       if (Notification.permission !== 'granted') {
         alert(`通知が許可されていません (${Notification.permission})`);
         return;
@@ -152,10 +149,9 @@ const MainPage = () => {
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         });
-        alert('新しい Subscription を作成しました');
       }
 
-      // 5. DBを上書き
+      // DBを上書き
       const response = await fetch('/api/users/subscription', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
