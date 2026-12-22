@@ -4,7 +4,21 @@ import { logger } from '../../../logger.ts';
 import styles from './signup.module.css';
 
 // バックエンドで生成した「VAPIDの公開鍵」
-const publicKey = 'BDq6t0QhzhcmVpbWK3VBZnwaARUhUpSNq9G1VDh1BI0f_tXPDONRLhl6TESTh8A-PyFNoW3Oj1ChZA1dV4uXZGw';
+export const publicKey = 'BDq6t0QhzhcmVpbWK3VBZnwaARUhUpSNq9G1VDh1BI0f_tXPDONRLhl6TESTh8A-PyFNoW3Oj1ChZA1dV4uXZGw';
+
+// 公開鍵をブラウザが読める形式（Uint8Array）に変換する
+export const urlBase64ToUint8Array = (base64String: Base64URLString) => {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding)
+    .replace(/\-/g, '+')
+    .replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+};
 
 const SignUp = () => {
   const navigate = useNavigate();
@@ -41,8 +55,6 @@ const SignUp = () => {
       throw Error('パスワードには大文字、小文字、数値を全て含めてください');
   };
 
-
-
   const getPushSubscription = async () => {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
 
@@ -73,20 +85,6 @@ const SignUp = () => {
       applicationServerKey: convertedPublicKey,
     });
   };
-
-// 公開鍵をブラウザが読める形式（Uint8Array）に変換する
-const urlBase64ToUint8Array = (base64String: Base64URLString) => {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding)
-    .replace(/\-/g, '+')
-    .replace(/_/g, '/');
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-};
 
   const submitButton = async (e: React.SubmitEvent<HTMLFormElement>) => {
     let hasError = false;
